@@ -77,9 +77,14 @@ def process_and_run_benchmark(
             filter_category = [filter_category]
         ds = ds[ds.category.isin(filter_category)]
 
+    model_folder = (
+        model.split("/")[-1] + "_" + str(dpi)
+        if dpi is not None
+        else model.split("/")[-1]
+    )
     try:
         if retrylast:
-            retry = save_folder / (model + "_" + str(dpi) if dpi is not None else model)
+            retry = save_folder / model_folder
             previous_runs = sorted(os.listdir(retry))
             if len(previous_runs) > 0:
                 retry = retry / previous_runs[-1]
@@ -107,9 +112,7 @@ def process_and_run_benchmark(
                 raise ValueError(
                     f"No PDF files found in the input folder: {in_folder}\nDataset paths: {ds['pdf_path'][:5]}"
                 )
-            model_folder = model
-            if dpi is not None:
-                model_folder = model + "_" + str(dpi)
+
             save_folder = save_folder / model_folder
 
             batch_parser = ConverterWithServer(
@@ -157,23 +160,24 @@ def process_and_run_benchmark(
         logger.info(
             f"Number of pages: {ds['pdf_path'].unique().shape[0]}, Number of tests: {len(ds)}"
         )
-        for col in ["type", "category"]:
-            if col in df.columns:
-                by_col_df = bootstrap_and_format_results(df, col, "result")
-                logger.info(f"By {col}:\n{by_col_df}")
-            if not debug:
-                by_col_df.to_excel(save_folder / f"by_{col}.xlsx")
-
-        logger.info("average result:")
-        avg = df.loc[df.type != "baseline"]["result"].mean()
-        logger.info(avg)
-
         if not debug:
             save_folder_test_results = (
                 save_folder
                 / "test_results"
                 / datetime.datetime.now().strftime("%Y-%m-%dT%Hh%Mm%Ss")
             )
+        for col in ["type", "category"]:
+            if col in df.columns:
+                by_col_df = bootstrap_and_format_results(df, col, "result")
+                logger.info(f"By {col}:\n{by_col_df}")
+            if not debug:
+                by_col_df.to_excel(save_folder_test_results / f"by_{col}.xlsx")
+
+        logger.info("average result:")
+        avg = df.loc[df.type != "baseline"]["result"].mean()
+        logger.info(avg)
+
+        if not debug:
             save_folder_test_results.mkdir(parents=True, exist_ok=True)
             df.to_parquet(save_folder_test_results / "test_results.parquet")
 
