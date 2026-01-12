@@ -7,10 +7,10 @@ import pypdfium2 as pdfium
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
 from tqdm import tqdm
-
-from vlmparse.benchpdf2md.bench_tests.benchmark_tsts import TextPresenceTest, save_tests
 from vlmparse.build_doc import convert_pdfium_to_images
 from vlmparse.utils import to_base64
+
+from benchpdf2md.bench_tests.benchmark_tsts import TextPresenceTest, save_tests
 
 
 class MultiColumnTestSpecs(BaseModel):

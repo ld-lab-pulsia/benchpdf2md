@@ -11,10 +11,10 @@ from huggingface_hub import snapshot_download
 from joblib import Parallel, delayed
 from loguru import logger
 from tqdm import tqdm
-
-from vlmparse.benchpdf2md.utils import bootstrap_and_format_results
 from vlmparse.data_model.document import Document
 from vlmparse.registries import converter_config_registry, docker_config_registry
+
+from benchpdf2md.utils import bootstrap_and_format_results
 
 IN_FOLDER = Path(
     "/mnt/projects/rag-pretraitement/data/docparser/benchmarks/select_difficult_pdf/validated_tests/tiny_test_tests_first_batch/tests/tiny_text_long_text/"
@@ -204,7 +204,7 @@ def run_olmocr_benchmark(
     out_folder: Path,
     num_workers: int = 64,
 ):
-    from vlmparse.benchpdf2md.olmocrbench.tests import load_tests
+    from benchpdf2md.olmocrbench.tests import load_tests
 
     files = list(out_folder.rglob("*.zip"))
     map_files = {path.stem: path for path in files}

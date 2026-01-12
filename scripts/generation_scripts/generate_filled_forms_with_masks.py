@@ -9,7 +9,6 @@ from openai import AsyncOpenAI, OpenAI
 from PIL import Image, ImageDraw
 from pydantic import BaseModel, Field
 from tqdm import tqdm
-
 from vlmparse.build_doc import convert_pdfium_to_images
 
 

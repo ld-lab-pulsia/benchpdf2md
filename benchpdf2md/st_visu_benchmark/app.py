@@ -10,11 +10,11 @@ from huggingface_hub import snapshot_download
 from pypdfium2.internal.bases import uuid
 from streamlit import runtime
 
-from vlmparse.benchpdf2md.bench_tests.benchmark_tsts import load_tests, save_tests
-from vlmparse.benchpdf2md.st_visu_benchmark.highligh_text import highlight_text
-from vlmparse.benchpdf2md.st_visu_benchmark.test_form import edit_test_form
-from vlmparse.benchpdf2md.st_visu_benchmark.ui_elements import download_pdf_page
-from vlmparse.benchpdf2md.st_visu_benchmark.utils import get_doc, save_new_test
+from benchpdf2md.bench_tests.benchmark_tsts import load_tests, save_tests
+from benchpdf2md.st_visu_benchmark.highligh_text import highlight_text
+from benchpdf2md.st_visu_benchmark.test_form import edit_test_form
+from benchpdf2md.st_visu_benchmark.ui_elements import download_pdf_page
+from benchpdf2md.st_visu_benchmark.utils import get_doc, save_new_test
 
 
 @st.cache_data
@@ -158,7 +158,7 @@ def run_streamlit(folder: str, dataset_path="pulseia/fr-bench-pdf2md") -> None:
 
         add_presence_test = st.checkbox("Add presence test")
         if add_presence_test:
-            from vlmparse.benchpdf2md.bench_tests.benchmark_tsts import TextPresenceTest
+            from benchpdf2md.bench_tests.benchmark_tsts import TextPresenceTest
 
             test_obj_edited = edit_test_form(
                 TextPresenceTest(

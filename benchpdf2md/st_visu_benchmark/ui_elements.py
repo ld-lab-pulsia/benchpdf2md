@@ -3,7 +3,7 @@ from typing import Optional
 
 import streamlit as st
 
-from vlmparse.benchpdf2md.st_visu_benchmark.utils import get_pdf_bytes
+from benchpdf2md.st_visu_benchmark.utils import get_pdf_bytes
 
 
 def download_pdf_page(

@@ -1,6 +1,6 @@
 from fire import Fire
 
-from vlmparse.benchpdf2md.run_benchmark import process_and_run_benchmark
+from benchpdf2md.run_benchmark import process_and_run_benchmark
 
 
 def main(

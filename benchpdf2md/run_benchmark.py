@@ -11,16 +11,13 @@ from huggingface_hub import snapshot_download
 from joblib import Parallel, delayed
 from loguru import logger
 from tqdm import tqdm
-
-from vlmparse.benchpdf2md.bench_tests.benchmark_tsts import (
-    BaselineTest,
-    load_single_test,
-)
-from vlmparse.benchpdf2md.create_dataset import create_dataset
-from vlmparse.benchpdf2md.utils import bootstrap_and_format_results
 from vlmparse.converter_with_server import ConverterWithServer
 from vlmparse.data_model.document import Document
 from vlmparse.servers.utils import get_model_from_uri
+
+from benchpdf2md.bench_tests.benchmark_tsts import BaselineTest, load_single_test
+from benchpdf2md.create_dataset import create_dataset
+from benchpdf2md.utils import bootstrap_and_format_results
 
 
 def process_and_run_benchmark(
