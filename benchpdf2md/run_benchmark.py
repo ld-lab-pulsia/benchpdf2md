@@ -94,26 +94,7 @@ def process_and_run_benchmark(
                 )
         files = list(sorted(set(ds["pdf_path"])))
         if retry is None or regenerate:
-            files = list(sorted(set(ds["pdf_path"])))
-            logger.info(f"Number of files to convert: {len(files)}")
-            if retry is not None:
-                already_processed = [
-                    f.removesuffix(".zip") for f in os.listdir(retry / "results")
-                ]
-                files = [
-                    f
-                    for f in files
-                    if Path(f).name.removesuffix(".pdf") not in already_processed
-                ]
-
-                logger.info(f"Number of files after filtering: {len(files)}")
-
-            if len(files) == 0:
-                raise ValueError(
-                    f"No PDF files found in the input folder: {in_folder}\nDataset paths: {ds['pdf_path'][:5]}"
-                )
-
-            save_folder = save_folder / model_folder
+            save_folder = Path(save_folder) / model_folder
 
             batch_parser = ConverterWithServer(
                 model=model,
@@ -132,7 +113,6 @@ def process_and_run_benchmark(
                     mode="document",
                     dpi=dpi,
                     debug=debug,
-                    retrylast=retrylast,
                 )
 
             tic = time.perf_counter()
@@ -144,7 +124,7 @@ def process_and_run_benchmark(
                 debug=debug,
                 retrylast=retrylast,
             )
-            save_folder = batch_parser.get_out_folder()
+            save_folder = Path(batch_parser.get_out_folder())
 
             total_time = time.perf_counter() - tic
             logger.info(
@@ -166,6 +146,7 @@ def process_and_run_benchmark(
                 / "test_results"
                 / datetime.datetime.now().strftime("%Y-%m-%dT%Hh%Mm%Ss")
             )
+            save_folder_test_results.mkdir(parents=True, exist_ok=True)
         for col in ["type", "category"]:
             if col in df.columns:
                 by_col_df = bootstrap_and_format_results(df, col, "result")

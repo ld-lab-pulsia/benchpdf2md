@@ -208,6 +208,13 @@ def normalize_text(md_content: str) -> str:
     # Normalize <br> and <br/> to newlines
     md_content = re.sub(r"<br/?>", " ", md_content)
 
+    # Remove word hyphenation at line breaks: "exam-\nple" -> "example" (also handles optional spaces)
+    md_content = re.sub(
+        r"(?<=[^\W\d_])-\s*\r?\n\s*(?=[^\W\d_])",
+        "",
+        md_content,
+    )
+
     # Normalize whitespace in the md_content
     md_content = re.sub(r"\s+", " ", md_content)
 
@@ -250,6 +257,9 @@ def normalize_text(md_content: str) -> str:
         " .": ".",
         " :": ":",
         " ,": ",",
+        " !": "!",
+        " ?": "?",
+        " ;": ";",
         "É": "E",
         "☑": "[x]",
         "☐": "[ ]",

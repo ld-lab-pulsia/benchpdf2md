@@ -19,6 +19,25 @@ class TestNormalizeText:
         expected = "This has multiple spaces and newlines"
         assert normalize_text(input_text) == expected
 
+    def test_hyphenation_line_break_removal(self):
+        input_text = "This is exam-\nple text"
+        expected = "This is example text"
+        assert normalize_text(input_text) == expected
+
+    def test_hyphenation_line_break_removal_with_spaces_and_crlf(self):
+        input_text = "This is exam- \r\n  ple text"
+        expected = "This is example text"
+        assert normalize_text(input_text) == expected
+
+    def test_hyphenation_not_removed_when_not_letter_letter(self):
+        input_text = "Value foo-\n1 bar and well-being"
+        expected = "Value foo- 1 bar and well-being"
+        assert normalize_text(input_text) == expected
+
+    def test_minus_with_numbers_not_removed(self):
+        assert normalize_text("Value is -145 in text") == "Value is -145 in text"
+        assert normalize_text("Eq: x-\n145 = 0") == "Eq: x- 145 = 0"
+
     def test_character_replacement(self):
         """Test that fancy characters are replaced with ASCII equivalents"""
         input_text = "This has 'fancy' \u201cquotes\u201d and\u2014dashes"
