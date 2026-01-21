@@ -54,9 +54,9 @@ def process_and_run_benchmark(
 
     save_folder = Path(save_folder)
 
-    if in_folder == "pulseia/fr-bench-pdf2md":
+    if str(in_folder) == "pulseia/fr-bench-pdf2md":
         local_folder_path = snapshot_download(
-            repo_id=in_folder,
+            repo_id=str(in_folder),
             repo_type="dataset",
         )
         in_folder = local_folder_path
