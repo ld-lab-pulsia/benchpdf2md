@@ -67,11 +67,12 @@ We collected ~60000 french documents from the CCPDF dataset. Then we selected th
 
 This led us to select these categories of pages:
 - Pages with tiny text (the OCR is harder at low resolution)
+- Pages with long text (VLMs struggle to generate long text without hallucinating or repeating themselves)
 - Pages with multiple columns (the flow from one column to the next is not always respected)
 - Pages with long tables (long tables are still difficult even for state of the art VLMs)
 - Pages with manuscript text:
   - Some pages were downloaded from Gallica
-  - Some pages were generated from French forms (such as CERFA): a filled form was generated from en empty one using the OpenAI image generation API.
+  - Others from the CCPDF dataset.
 - Forms filled with handwritten text.
 - Pages with graphics from scientific papers or theses.
 
@@ -79,6 +80,32 @@ This led us to select these categories of pages:
 Different catagories of tests were generated with prompts specifically adapted to each category (using the scripts in the `scripts/generation_scripts` folder).
 
 The tests were then manually reviewed and edited by a human annotator using the Streamlit app in (`vlmparse/benchpdf2md/st_visu_benchmark/app.py`).
+
+
+## VLM inference:
+We released a lightweight asynchronous library, `vlmparse`, to easily run VLM inference on documents and convert them to text formats such as Markdown.
+The integration of VLMs in this library was validated on the published results of the olmocr benchmark.
+
+Inference was done using 32 parallel threads on a single NVIDIA A100 GPU with 80GB of VRAM. We aknowledge that the throughput displayed in the results section may vary significantly depending on the hardware used, especially some models (olmocr) use fp8 quantization which is not supported on A100, therefore underestimating their throughput.
+
+
+## Results
+Among the noticeable results:
+- Proprietary models are significantly better than small VLMs contrary to previous published results on other benchmarks.
+- Gemini models tops the benchmark with a significant margin (a possible explanation is that these documents were seen during the training, but a similar difference is observed on handwritten forms never before released on the web).
+- Performances mostly increase with dpi (which was not totally obvious considering the additionnal processing tokens required for larger images).
+- Inference page throughput counter intuitively decreases with dpi up to 100 because of increased hallucinations (note the exact threshold is probably data dependent). Above 100 dpi, the throughput increases with dpi as expected.
+- Most small vlms struggle on handwritten text.
+- The main failure mode of small VLMs is long text generation which tends to end in a repetitive hallucination loop.
+- dots ocr is rather slow among small vlms due to its large visual encoder but it still has the best results overall in contradiction with other benchmarks.
+
+Per category results:
+| model        |   baseline |    forms |   graphics |   handwritten |   long_table |   multicolumn |   tiny_text |
+|:-------------|-----------:|---------:|-----------:|--------------:|-------------:|--------------:|------------:|
+| deepseekocr  |   1        | 0.120275 |   0.368272 |     0.0121212 |    0.378788  |      0.618182 |    0.501956 |
+| dotsocr      |   0.988009 | 0.350515 |   0.269122 |     0.0606061 |    0.624579  |      0.757576 |    0.760104 |
+| mineru25     |   0.794861 | 0.103093 |   0.246459 |     0         |    0.0909091 |      0.163636 |    0.402868 |
+| olmocr-2-fp8 |   0.999143 | 0.391753 |   0.356941 |     0.0969697 |    0.614478  |      0.763636 |    0.430248 |
 
 
 ## Credits
