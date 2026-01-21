@@ -935,7 +935,8 @@ class TableTest(BasePDFTest):
 
         best_match_score = -1
         best_match_reasons = []
-
+        best_cell = None
+        best_similarity = -1
         for table in tables:
             rows = table.find_all("tr")
             cells_info = []
@@ -977,9 +978,6 @@ class TableTest(BasePDFTest):
 
             if not cells_info:
                 continue
-
-            best_cell = None
-            best_similarity = -1
 
             for cell_info in cells_info:
                 cell_content = cell_info["text"]

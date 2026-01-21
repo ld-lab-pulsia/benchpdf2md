@@ -68,7 +68,9 @@ def run_streamlit(folder: str, dataset_path="pulseia/fr-bench-pdf2md") -> None:
         res_folder = preds_folder / pipe_folder / date1 / "test_results" / date2
         df = load_df(res_folder / "test_results.parquet")
 
-        test_type = st.selectbox("Test type", ["present", "absent", "order", "table"])
+        test_type = st.selectbox(
+            "Test type", ["present", "absent", "order", "table", "baseline"]
+        )
         if "category" not in df.columns:
             df["category"] = None
         df["category"] = df["category"].map(str)
@@ -143,73 +145,76 @@ def run_streamlit(folder: str, dataset_path="pulseia/fr-bench-pdf2md") -> None:
 
     with col2_head:
         _tests = [test for test in st.session_state["tests"] if test.id == row.id]
-
+        test_obj = None
         if len(_tests) < 1:
             st.error("No test found")
-            st.stop()
-        elif len(_tests) > 1:
-            st.error("Multiple tests found")
-        test_obj = _tests[0]
-
-        if st.button("Run test"):
-            success, message, best_match_score = test_obj.run(res)
-            st.markdown(f"Success: {success}, score: {best_match_score:.3f}")
-            st.markdown(message)
-
-        add_presence_test = st.checkbox("Add presence test")
-        if add_presence_test:
-            from benchpdf2md.bench_tests.benchmark_tsts import TextPresenceTest
-
-            test_obj_edited = edit_test_form(
-                TextPresenceTest(
-                    pdf=row.pdf_path,
-                    page=0,
-                    id=f"presence_test_{uuid.uuid4()}",
-                    type="present",
-                    text="",
-                ),
-                "present",
-            )
-            if test_obj_edited is not None:
-                st.session_state["tests"].append(test_obj_edited)
         else:
-            test_obj_edited = edit_test_form(
-                test_obj,
-                test_type,
-            )
+            if len(_tests) > 1:
+                st.error("Multiple tests found")
+            test_obj = _tests[0]
 
-        if test_obj_edited is not None:
-            save_new_test(
-                st.session_state["tests"],
-                test_obj_edited,
-                st.session_state["current_tests_path"],
-            )
+            if st.button("Run test"):
+                success, message, best_match_score = test_obj.run(res)
+                st.markdown(f"Success: {success}, score: {best_match_score:.3f}")
+                st.markdown(message)
 
-    col1_button, col2_button, col3_button = pos_buttons.columns(3)
+            add_presence_test = st.checkbox("Add presence test")
+            if add_presence_test:
+                from benchpdf2md.bench_tests.benchmark_tsts import TextPresenceTest
 
-    with col1_button:
-        if st.button("✅ Validate"):
-            test_obj.checked = True
-            save_new_test(
-                st.session_state["tests"],
-                test_obj,
-                st.session_state["current_tests_path"],
-            )
-
-    with col2_button:
-        if test_type != "baseline":
-            if st.button("❌ Reject"):
-                st.session_state["tests"] = [
-                    test for test in st.session_state["tests"] if test.id != row.id
-                ]
-                save_tests(
-                    st.session_state["tests"], st.session_state["current_tests_path"]
+                test_obj_edited = edit_test_form(
+                    TextPresenceTest(
+                        pdf=row.pdf_path,
+                        page=0,
+                        id=f"presence_test_{uuid.uuid4()}",
+                        type="present",
+                        text="",
+                    ),
+                    "present",
                 )
-    with col3_button:
-        if st.button("Supress page (Warning, this is irreversible)"):
-            import shutil
+                if test_obj_edited is not None:
+                    st.session_state["tests"].append(test_obj_edited)
+            else:
+                test_obj_edited = edit_test_form(
+                    test_obj,
+                    test_type,
+                )
 
-            shutil.rmtree(Path(row.pdf_path).parent)
+            if test_obj_edited is not None:
+                save_new_test(
+                    st.session_state["tests"],
+                    test_obj_edited,
+                    st.session_state["current_tests_path"],
+                )
+
+            col1_button, col2_button, col3_button = pos_buttons.columns(3)
+
+            with col1_button:
+                if st.button("✅ Validate"):
+                    test_obj.checked = True
+                    save_new_test(
+                        st.session_state["tests"],
+                        test_obj,
+                        st.session_state["current_tests_path"],
+                    )
+
+            with col2_button:
+                if test_type != "baseline":
+                    if st.button("❌ Reject"):
+                        st.session_state["tests"] = [
+                            test
+                            for test in st.session_state["tests"]
+                            if test.id != row.id
+                        ]
+                        save_tests(
+                            st.session_state["tests"],
+                            st.session_state["current_tests_path"],
+                        )
+            with col3_button:
+                if st.button("Supress page (Warning, this is irreversible)"):
+                    import shutil
+
+                    shutil.rmtree(Path(row.pdf_path).parent)
 
     def show_text(res):
         if test_obj:
@@ -229,7 +234,7 @@ def run_streamlit(folder: str, dataset_path="pulseia/fr-bench-pdf2md") -> None:
 
             @st.cache_data
             def get_image(pipe_folder, date, test_id, show_layout):
-                return doc.pages[0].image
+                return doc.pages[0].get_image_with_boxes(layout=show_layout)
 
             st.image(get_image(pipe_folder, date1, row.id, show_layout))
     else:

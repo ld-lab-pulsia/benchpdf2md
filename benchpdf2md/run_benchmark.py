@@ -37,6 +37,7 @@ def process_and_run_benchmark(
     dpi: int | None = None,
     port: int | None = None,
     with_vllm_server: bool = False,
+    batch_parser: ConverterWithServer | None = None,
 ):
     if in_folder is None:
         in_folder = os.getenv("IN_FOLDER_FR_BENCHMARK", "pulseia/fr-bench-pdf2md")
@@ -96,14 +97,18 @@ def process_and_run_benchmark(
         if retry is None or regenerate:
             save_folder = Path(save_folder) / model_folder
 
-            batch_parser = ConverterWithServer(
-                model=model,
-                uri=uri,
-                gpus=str(gpu),
-                with_vllm_server=with_vllm_server,
-                concurrency=concurrency,
-                port=port,
-            )
+            batch_parser_given_as_input = batch_parser is not None
+
+            if batch_parser is None:
+                batch_parser = ConverterWithServer(
+                    model=model,
+                    uri=uri,
+                    gpus=str(gpu),
+                    with_vllm_server=with_vllm_server,
+                    concurrency=concurrency,
+                    port=port,
+                )
+                batch_parser.start_server_and_client()
 
             if dry_run:
                 logger.info("Dry run, converting first 3 files")
@@ -130,6 +135,9 @@ def process_and_run_benchmark(
             logger.info(
                 f"Time taken to convert {len(files)} files: {total_time:.2f} seconds"
             )
+
+            if not batch_parser_given_as_input:
+                batch_parser.stop_server()
 
         else:
             save_folder = Path(retry)
@@ -166,12 +174,17 @@ def process_and_run_benchmark(
                 metrics = {
                     "total_time": total_time,
                     "num_pages": len(files),
+                    "num_doc_processed": int(
+                        df.drop_duplicates(subset=["pdf_path", "document_processed"])[
+                            "document_processed"
+                        ].sum()
+                    ),
                     "num_tests": len(df),
                     "avg_result": avg,
-                    "avg_doc_latency": df["doc_latency"].mean()
+                    "avg_doc_latency": float(df["doc_latency"].mean())
                     if "doc_latency" in df.columns
                     else None,
-                    "avg_page_latency": df["page_latency"].mean()
+                    "avg_page_latency": float(df["page_latency"].mean())
                     if "page_latency" in df.columns
                     else None,
                     "avg_time_per_page": total_time / len(files)
