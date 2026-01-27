@@ -51,6 +51,7 @@ def process_and_run_benchmark(
     retrylast: bool = False,
     dry_run: bool = True,
     filter_type: str | list[str] | None = None,
+    port: int | None = None,
 ):
     save_folder = Path(save_folder)
 
@@ -116,6 +117,8 @@ def process_and_run_benchmark(
                 docker_config = docker_config_registry.get(model)
                 if docker_config is not None:
                     docker_config.gpu_device_ids = [str(gpu)]
+                    if port is not None:
+                        docker_config.docker_port = port
                     server = docker_config.get_server(auto_stop=True)
                     server.start()
                     client = docker_config.get_client()
