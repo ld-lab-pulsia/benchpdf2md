@@ -136,7 +136,7 @@ def process_and_run_benchmark(
             client.num_concurrent_files = concurrency if not debug else 1
             client.debug = debug
             if dpi is not None:
-                client.dpi_override = dpi
+                client.config.dpi = dpi
 
             if dry_run:
                 client.save_folder = None
