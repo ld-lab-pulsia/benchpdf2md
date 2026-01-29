@@ -51,6 +51,8 @@ def process_and_run_benchmark(
     retrylast: bool = False,
     dry_run: bool = True,
     filter_type: str | list[str] | None = None,
+    dpi: int | None = None,
+    port: int | None = None,
 ):
     save_folder = Path(save_folder)
 
@@ -71,9 +73,14 @@ def process_and_run_benchmark(
 
     pdfs = list(Path(in_folder).rglob("*.pdf"))
 
+    model_folder = (
+        model.split("/")[-1] + "_" + str(dpi)
+        if dpi is not None
+        else model.split("/")[-1]
+    )
     try:
         if retrylast:
-            retry = save_folder / model
+            retry = save_folder / model_folder
             previous_runs = sorted(os.listdir(retry))
             if len(previous_runs) > 0:
                 retry = retry / previous_runs[-1]
@@ -105,7 +112,7 @@ def process_and_run_benchmark(
             save_folder = (
                 (
                     save_folder
-                    / model
+                    / model_folder
                     / (datetime.datetime.now().strftime("%Y-%m-%dT%Hh%Mm%Ss"))
                 )
                 if not retry
@@ -116,6 +123,8 @@ def process_and_run_benchmark(
                 docker_config = docker_config_registry.get(model)
                 if docker_config is not None:
                     docker_config.gpu_device_ids = [str(gpu)]
+                    if port is not None:
+                        docker_config.docker_port = port
                     server = docker_config.get_server(auto_stop=True)
                     server.start()
                     client = docker_config.get_client()
@@ -126,6 +135,8 @@ def process_and_run_benchmark(
             client.num_concurrent_pages = concurrency if not debug else 1
             client.num_concurrent_files = concurrency if not debug else 1
             client.debug = debug
+            if dpi is not None:
+                client.config.dpi = dpi
 
             if dry_run:
                 client.save_folder = None
@@ -191,6 +202,9 @@ def process_and_run_benchmark(
                         "avg_time_per_page": total_time / len(files)
                         if total_time is not None
                         else None,
+                        "dpi": dpi,
+                        "concurrency": concurrency,
+                        "model": model,
                     },
                     f,
                 )
