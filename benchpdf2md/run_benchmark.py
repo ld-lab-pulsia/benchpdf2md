@@ -38,6 +38,8 @@ def process_and_run_benchmark(
     port: int | None = None,
     with_vllm_server: bool = False,
     batch_parser: ConverterWithServer | None = None,
+    completion_kwargs: dict | None = None,
+    model_folder: str | None = None,
 ):
     if in_folder is None:
         in_folder = os.getenv("IN_FOLDER_FR_BENCHMARK", "pulseia/fr-bench-pdf2md")
@@ -78,11 +80,12 @@ def process_and_run_benchmark(
             filter_category = [filter_category]
         ds = ds[ds.category.isin(filter_category)]
 
-    model_folder = (
-        model.split("/")[-1] + "_" + str(dpi)
-        if dpi is not None
-        else model.split("/")[-1]
-    )
+    if model_folder is None:
+        model_folder = (
+            model.split("/")[-1] + "_" + str(dpi)
+            if dpi is not None
+            else model.split("/")[-1]
+        )
     try:
         if retrylast:
             retry = save_folder / model_folder
@@ -118,6 +121,7 @@ def process_and_run_benchmark(
                     mode="document",
                     dpi=dpi,
                     debug=debug,
+                    completion_kwargs=completion_kwargs,
                 )
 
             tic = time.perf_counter()

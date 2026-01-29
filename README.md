@@ -1,30 +1,25 @@
 # fr-bench-pdf2md Benchmark
 
-A benchmark inspired by the [AllenAI OLMo OCR benchmark](https://github.com/allenai/olmocr/tree/main/olmocr) to test the quality of PDF-to-Markdown conversion models for french documents.
+<div align="center">
 
+[\[📜 arXiv coming soon\]] | [[Dataset (🤗Hugging Face)]](https://huggingface.co/datasets/pulsia/fr-bench-pdf2md) | [[pypi]](https://pypi.org/project/vlmparse/) | [[vlmparse]](https://github.com/ld-lab-pulsia/vlmparse) | [[Benchmark]](https://github.com/ld-lab-pulsia/benchpdf2md)
 
-The benchmark dataset is hosted on HuggingFace Hub at `pulseia/fr-bench-pdf2md` and can be automatically downloaded when running the benchmark.
+</div>
 
-## Installation
+fr-bench-pdf2md is a benchmark and dataset for evaluating PDF-to-Markdown conversion with vision–language models on challenging French documents. It is designed for practitioners who need reliable document parsing as a front-end to RAG and other LLM pipelines, where the quality of the Markdown (structure + content) matters more than exact character-level formatting.
 
-Ensure you have the required dependencies installed:
+Inspired by the [AllenAI OLMo OCR benchmark](https://github.com/allenai/olmocr/tree/main/olmocr), fr-bench-pdf2md follows a unit-test style evaluation: each page is associated with a small set of machine-checkable tests that verify text presence/absence, reading order, and table structure. This makes failures easy to diagnose while avoiding over-penalizing harmless formatting differences.
 
-```bash
-uv sync --all-extras
-```
+The dataset focuses on *difficult* French pages selected from ~60k documents (CCPDF and Gallica) by comparing discrepant VLM transcriptions. It covers:
+- tiny text and long, dense articles
+- multi-column layouts and long tables
+- mixed printed/handwritten documents and forms
+- graphics-rich scientific pages
 
-## Quick Start
+The benchmark dataset is hosted on HuggingFace Hub at `pulsia/fr-bench-pdf2md` and can be automatically downloaded when running the benchmark.
 
-### Running the Benchmark
-
-The benchmark can be run using the `run_benchmark.py` script:
-
-```bash
-python -m vlmparse.benchpdf2md.run_benchmark \
-    --model gemini-2.5-flash-lite \
-    --in_folder pulseia/fr-bench-pdf2md \
-    --save_folder ./benchmark_results
-```
+### Benchmark results summary
+![Benchmark Results](figures/barplot_results.png)
 
 ## Visualization
 
@@ -59,7 +54,7 @@ The Streamlit app provides:
 - We focused on french documents.
 - We did not include mathematical equations in the benchmark as these are language agnostic and already heavily tested in other benchmarks.
 - We focused on difficult pages, such that the benchmark is difficult even for state of the art VLMs.
-- We reduced strictness of the tests compared to the Olmocr benchmark to ensure that failure indicates a real problem with the transcription instead of a different choice of formatting.
+- We reduced strictness of the tests compared to the Olmocr benchmark to ensure that failure indicates a real problem with the transcription instead of an arbitrary choice of formatting.
 - We included tests of graphics description even though most small VLM were not trained to do this as we believe this is a crucial missing capability.
 
 ### Document collection
@@ -100,14 +95,28 @@ Among the noticeable results:
 - dots ocr is rather slow among small vlms due to its large visual encoder but it still has the best results overall in contradiction with other benchmarks.
 
 Per category results:
-| model        |   baseline |    forms |   graphics |   handwritten |   long_table |   multicolumn |   tiny_text |
-|:-------------|-----------:|---------:|-----------:|--------------:|-------------:|--------------:|------------:|
-| deepseekocr  |   1        | 0.120275 |   0.368272 |     0.0121212 |    0.378788  |      0.618182 |    0.501956 |
-| dotsocr      |   0.988009 | 0.350515 |   0.269122 |     0.0606061 |    0.624579  |      0.757576 |    0.760104 |
-| mineru25     |   0.794861 | 0.103093 |   0.246459 |     0         |    0.0909091 |      0.163636 |    0.402868 |
-| olmocr-2-fp8 |   0.999143 | 0.391753 |   0.356941 |     0.0969697 |    0.614478  |      0.763636 |    0.430248 |
+| hf_model                         |   baseline |   forms |   graphics |   handwritten |   long_table |   multicolumn |   tiny_text | Time per page [s]   |   avg |
+|:---------------------------------|-----------:|--------:|-----------:|--------------:|-------------:|--------------:|------------:|:--------------------|------:|
+| gemini-3-pro-preview             |      0.965 |   0.704 |      0.765 |         0.442 |        0.8   |         0.861 |       0.819 |                     | 0.762 |
+| gemini-3-flash-preview           |      0.964 |   0.68  |      0.725 |         0.424 |        0.825 |         0.855 |       0.802 |                     | 0.739 |
+| datalab-to/chandra               |      0.994 |   0.33  |      0.705 |         0.2   |        0.712 |         0.758 |       0.691 |                     | 0.624 |
+| gpt-5.2                          |      0.998 |   0.478 |      0.802 |         0.145 |        0.727 |         0.727 |       0.528 |                     | 0.593 |
+| gpt-5-mini                       |      1     |   0.416 |      0.805 |         0.158 |        0.657 |         0.745 |       0.502 |                     | 0.565 |
+| rednote-hilab/dots.ocr           |      0.988 |   0.351 |      0.269 |         0.061 |        0.625 |         0.758 |       0.76  | 2.432               | 0.54  |
+| lightonai/LightOnOCR-2-1B        |      0.99  |   0.357 |      0.326 |         0.085 |        0.631 |         0.788 |       0.665 | 1.207               | 0.533 |
+| allenai/olmOCR-2-7B-1025-FP8     |      0.999 |   0.392 |      0.357 |         0.097 |        0.614 |         0.764 |       0.43  | 1.107               | 0.456 |
+| mistral-ocr-latest               |      0.993 |   0.385 |      0.286 |         0.133 |        0.441 |         0.715 |       0.592 |                     | 0.452 |
+| lightonai/LightOnOCR-1B-1025     |      0.996 |   0.216 |      0.297 |         0.012 |        0.402 |         0.642 |       0.596 | 1.085               | 0.415 |
+| tencent/HunyuanOCR               |      0.978 |   0.251 |      0.278 |         0.03  |        0.37  |         0.679 |       0.668 | 4.473               | 0.413 |
+| gemini-2.5-flash-lite            |      0.97  |   0.388 |      0.411 |         0.109 |        0.207 |         0.57  |       0.581 |                     | 0.392 |
+| deepseek-ai/DeepSeek-OCR         |      1     |   0.12  |      0.368 |         0.012 |        0.379 |         0.618 |       0.502 | 0.893               | 0.373 |
+| PaddlePaddle/PaddleOCR-VL        |      0.881 |   0.103 |      0.292 |         0.006 |        0     |         0.43  |       0.605 | 1.318               | 0.286 |
+| opendatalab/MinerU2.5-2509-1.2B  |      0.795 |   0.103 |      0.246 |         0     |        0.091 |         0.164 |       0.403 | 0.898               | 0.217 |
+| ibm-granite/granite-docling-258M |      0.877 |   0.031 |      0.181 |         0     |        0.067 |         0.315 |       0.18  | 1.199               | 0.126 |
 
 
 ## Credits
 
-This benchmark is inspired by and adapted from the [AllenAI OLMo OCR benchmark](https://github.com/allenai/olmocr/tree/main/olmocr). The test framework, normalization logic, and evaluation methodology draw heavily from their excellent work on document parsing evaluation.
+This work was financed by La Poste and led by members of Probayes and OpenValue, two subsidiaries (filiales) of La Poste.
+
+The benchmark design and implementation are inspired by and adapted from the [AllenAI OLMo OCR benchmark](https://github.com/allenai/olmocr/tree/main/olmocr) / olmocr-bench. Our test framework, normalization logic, and a significant portion of the evaluation code draw heavily from their excellent work on document parsing evaluation.
