@@ -348,7 +348,7 @@ requires-dist = [
     { name = "streamlit", specifier = ">=1.49.0" },
     { name = "tabulate", specifier = ">=0.9.0" },
     { name = "unidecode", specifier = ">=1.4.0" },
-    { name = "vlmparse", extras = ["docling-core"], specifier = ">=0.1.7" },
+    { name = "vlmparse", extras = ["docling-core"], specifier = ">=0.1.8" },
 ]
 provides-extras = ["dev", "test"]
 
@@ -3761,7 +3761,7 @@ wheels = [
 
 [[package]]
 name = "vlmparse"
-version = "0.1.7"
+version = "0.1.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautifulsoup4" },
@@ -3781,9 +3781,9 @@ dependencies = [
     { name = "pypdfium2" },
     { name = "tabulate" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1b/46/5efd3f32918b30efb0df1309af6778b783c4528ed9c6ed317facbe2aa94c/vlmparse-0.1.7.tar.gz", hash = "sha256:cbdbfc1e990aee882af768bae94f59b07428cd633a21bcf6f213e638982395d7", size = 50554, upload-time = "2026-01-20T13:25:32.786Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ef/67/7c21155c2fb341e7cf4ba0703c45582d97d679c6e3a08dd0ee347139b44b/vlmparse-0.1.8.tar.gz", hash = "sha256:f8e1676307de10483497a572379a881250843d5fcc0460a7395aa14d702f7ece", size = 53633, upload-time = "2026-01-29T13:13:08.829Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/38/45/7cfc3e8ed5a7827cf88fec7c928168cc941a0bc2e71f188af626d3324c81/vlmparse-0.1.7-py3-none-any.whl", hash = "sha256:33ce36aa0a7284609f4476d33aac9b5362d7e71b2bda77cb0f8b15122cb367fc", size = 53270, upload-time = "2026-01-20T13:25:31.807Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/da/6f27d0dee0615cf46824742c1206d5f07b4f6151e9ca53df042609f0f5b9/vlmparse-0.1.8-py3-none-any.whl", hash = "sha256:e69d141b4d8a646e2bf664d67c812b6530d8b2695c6df81e536810674e89788d", size = 58641, upload-time = "2026-01-29T13:13:07.29Z" },
 ]
 
 [package.optional-dependencies]

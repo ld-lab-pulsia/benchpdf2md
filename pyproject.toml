@@ -42,7 +42,7 @@ dependencies = [
     "playwright",
     "fuzzysearch>=0.8.1",
     "streamlit>=1.49.0",
-    "vlmparse[docling_core]>=0.1.7",
+    "vlmparse[docling_core]>=0.1.8",
     "seaborn>=0.13.2",
 ]
 
