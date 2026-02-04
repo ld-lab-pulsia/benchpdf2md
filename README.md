@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[\[📜 arXiv coming soon\]] | [[Dataset (🤗Hugging Face)]](https://huggingface.co/datasets/pulsia/fr-bench-pdf2md) | [[pypi]](https://pypi.org/project/vlmparse/) | [[vlmparse]](https://github.com/ld-lab-pulsia/vlmparse) | [[Benchmark]](https://github.com/ld-lab-pulsia/benchpdf2md)
+[\[📜 arXiv coming soon\]] | [[Dataset (🤗Hugging Face)]](https://huggingface.co/datasets/pulsia/fr-bench-pdf2md) | [[pypi]](https://pypi.org/project/vlmparse/) | [[vlmparse]](https://github.com/ld-lab-pulsia/vlmparse) | [[Benchmark]](https://github.com/ld-lab-pulsia/benchpdf2md) | [[Leaderboard]](https://huggingface.co/spaces/pulsia/fr-bench-pdf2md)
 
 </div>
 
@@ -86,13 +86,11 @@ Inference was done using 32 parallel threads on a single NVIDIA A100 GPU with 80
 
 ## Results
 Among the noticeable results:
-- Proprietary models are significantly better than small VLMs contrary to previous published results on other benchmarks.
 - Gemini models tops the benchmark with a significant margin (a possible explanation is that these documents were seen during the training, but a similar difference is observed on handwritten forms never before released on the web).
-- Performances mostly increase with dpi (which was not totally obvious considering the additionnal processing tokens required for larger images).
 - Inference page throughput counter intuitively decreases with dpi up to 100 because of increased hallucinations (note the exact threshold is probably data dependent). Above 100 dpi, the throughput increases with dpi as expected.
 - Most small vlms struggle on handwritten text.
 - The main failure mode of small VLMs is long text generation which tends to end in a repetitive hallucination loop.
-- dots ocr is rather slow among small vlms due to its large visual encoder but it still has the best results overall in contradiction with other benchmarks.
+- chandra is rather slow among small vlms but has the best results overall.
 
 Per category results:
 | hf_model                         |   baseline |   forms |   graphics |   handwritten |   long_table |   multicolumn |   tiny_text | Time per page [s]   |   avg |
@@ -120,3 +118,6 @@ Per category results:
 This work was financed by La Poste and led by members of Probayes and OpenValue, two subsidiaries (filiales) of La Poste.
 
 The benchmark design and implementation are inspired by and adapted from the [AllenAI OLMo OCR benchmark](https://github.com/allenai/olmocr/tree/main/olmocr) / olmocr-bench. Our test framework, normalization logic, and a significant portion of the evaluation code draw heavily from their excellent work on document parsing evaluation.
+
+This benchmark used documents provided by Gallica under a restricted use:
+> La réutilisation non commerciale des documents de la Bibliothèque nationale de France est libre et gratuite dans le respect de la mention de source : « Bibliothèque nationale de France ou BnF ». La réutilisation commerciale de ces contenus est payante et fait l'objet d'une licence. Est entendue par réutilisation commerciale la revente de contenus sous forme de produits élaborés ou de fourniture de service. Les chercheurs sont exonérés de toute redevance dans le cadre de leurs publications à caractère scientifique et académique. Pour toute réutilisation commerciale ou question sur les conditions d’utilisation des documents de la BnF, merci de contacter : utilisation.commerciale@bnf.fr

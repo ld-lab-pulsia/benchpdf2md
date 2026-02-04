@@ -20,14 +20,15 @@ def main(
         "olmocr-2-fp8",  # OK
         "deepseekocr",  # OK
         "hunyuanocr",
-        "paddleocrvl",
         "chandra",
         "lightonocr",
         "granite-docling",
         "lightonocr2",
         "mistral-ocr",
         "Qwen/Qwen3-VL-8B-Instruct",
-        "mistralai/Ministral-3-8B-Instruct-2512-BF16" "mistral-ocr",
+        "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+        "paddleocrvl1.5",
+        "deepseekocr2",
     ],
     concurrency=32,
     port=8056,
