@@ -799,7 +799,7 @@ class TextPresenceTest(BasePDFTest):
 
         if self.type == "present":
             if best_ratio >= threshold:
-                return True, "", best_ratio
+                return True, "", 1 - best_ratio
             else:
                 best_match_text = ""
                 diff_display = "No match found"
@@ -810,10 +810,10 @@ class TextPresenceTest(BasePDFTest):
                     f"but best match ratio was {best_ratio:.3f}\n"
                     f"Diff:\n\n{diff_display}"
                 )
-                return False, msg, best_ratio
+                return False, msg, 1 - best_ratio
         else:  # ABSENT
             if best_ratio < threshold:
-                return True, "", 1 - best_ratio
+                return True, "", best_ratio
             else:
                 reference = reference_query  # normalize_text(self.text)
 
@@ -832,7 +832,7 @@ class TextPresenceTest(BasePDFTest):
                     f"but best match ratio was {best_ratio:.3f}\n"
                     f"Diff:\n\n{diff_display}"
                 )
-                return False, msg, 1 - best_ratio
+                return False, msg, best_ratio
 
 
 class TextOrderTest(BasePDFTest):
@@ -882,15 +882,24 @@ class TextOrderTest(BasePDFTest):
                 0.0,
             )
 
+        best_score = float("inf")
+        found_pair = False
+
         for before_match in before_matches:
             for after_match in after_matches:
                 if before_match.start < after_match.start:
-                    return (
-                        True,
-                        "",
-                        min(before_match.dist, after_match.dist)
-                        / max(len(before), len(after)),
+                    ned_before = before_match.dist / (
+                        len(before) if len(before) > 0 else 1
                     )
+                    ned_after = after_match.dist / (len(after) if len(after) > 0 else 1)
+                    score = (ned_before + ned_after) / 2
+                    if score < best_score:
+                        best_score = score
+                        found_pair = True
+
+        if found_pair:
+            return True, "", best_score
+
         return (
             False,
             f"Could not find a location where '{before[:40]}...' appears before "
@@ -931,7 +940,7 @@ class TableTest(BasePDFTest):
         tables = soup.find_all("table")
 
         if not tables:
-            return False, "No HTML tables found in the content", 0.0
+            return False, "No HTML tables found in the content", 1.0
 
         best_match_score = -1
         best_match_reasons = []
@@ -993,6 +1002,7 @@ class TableTest(BasePDFTest):
                 all_satisfied = True
                 reasons = []
                 total_score = similarity
+                constraints_count = 1
 
                 row_start = cell_info["row"]
                 row_end = row_start + cell_info["rowspan"]
@@ -1028,6 +1038,7 @@ class TableTest(BasePDFTest):
                     else:
                         all_satisfied = False
                         reasons.append("Up cell not found (sim: 0.00)")
+                    constraints_count += 1
 
                 if down:
                     down_neighbors = [
@@ -1062,6 +1073,7 @@ class TableTest(BasePDFTest):
                     else:
                         all_satisfied = False
                         reasons.append("Down cell not found (sim: 0.00)")
+                    constraints_count += 1
 
                 if left:
                     left_neighbors = [
@@ -1094,6 +1106,7 @@ class TableTest(BasePDFTest):
                     else:
                         all_satisfied = False
                         reasons.append("Left cell not found (sim: 0.00)")
+                    constraints_count += 1
 
                 if right:
                     right_neighbors = [
@@ -1126,6 +1139,7 @@ class TableTest(BasePDFTest):
                     else:
                         all_satisfied = False
                         reasons.append("Right cell not found (sim: 0.00)")
+                    constraints_count += 1
 
                 if top_heading:
                     header_cells = [
@@ -1162,6 +1176,7 @@ class TableTest(BasePDFTest):
                     else:
                         all_satisfied = False
                         reasons.append("Top heading not found (sim: 0.00)")
+                    constraints_count += 1
 
                 if left_heading:
                     header_cells = [
@@ -1198,12 +1213,15 @@ class TableTest(BasePDFTest):
                     else:
                         all_satisfied = False
                         reasons.append("Left heading not found (sim: 0.00)")
+                    constraints_count += 1
+
+                avg_sim = total_score / constraints_count
 
                 if all_satisfied:
-                    return True, "", best_match_score
+                    return True, "", 1.0 - avg_sim
 
-                if total_score > best_match_score:
-                    best_match_score = total_score
+                if avg_sim > best_match_score:
+                    best_match_score = avg_sim
                     best_match_reasons = reasons
 
         if best_match_score < 0:
@@ -1214,14 +1232,14 @@ class TableTest(BasePDFTest):
             return (
                 False,
                 f"No cell matching '{cell}' found with threshold {threshold}\nDiff:\n\n{diff_display}",
-                best_match_score,
+                1.0,
             )
         else:
             exp = "\n\n".join(best_match_reasons)
             return (
                 False,
                 f"Found cells matching '{cell}' but relationships not satisfied: {exp}",
-                best_match_score,
+                1.0 - best_match_score,
             )
 
 
