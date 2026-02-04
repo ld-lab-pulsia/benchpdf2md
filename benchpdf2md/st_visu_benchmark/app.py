@@ -64,7 +64,7 @@ def run_streamlit(folder: str, dataset_path="pulseia/fr-bench-pdf2md") -> None:
         if len(sel_folders) == 0:
             st.error(f"No results found in folder {preds_folder}")
             return
-        pipe_folder, date1, date2 = st.selectbox("Dir", sel_folders, index=0)
+        pipe_folder, date1, date2 = st.selectbox("Dir", sorted(sel_folders), index=0)
         res_folder = preds_folder / pipe_folder / date1 / "test_results" / date2
         df = load_df(res_folder / "test_results.parquet")
 
