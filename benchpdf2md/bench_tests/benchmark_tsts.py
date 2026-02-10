@@ -8,6 +8,7 @@ from typing import List, Optional, Set, Tuple
 
 import numpy as np
 from bs4 import BeautifulSoup
+from html_to_markdown import convert_to_markdown
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from rapidfuzz import fuzz, process
 from rapidfuzz.distance import Levenshtein
@@ -210,7 +211,7 @@ def normalize_text(md_content: str) -> str:
 
     # Remove word hyphenation at line breaks: "exam-\nple" -> "example" (also handles optional spaces)
     md_content = re.sub(
-        r"(?<=[^\W\d_])-\s*\r?\n\s*(?=[^\W\d_])",
+        r"(?<=[^\W\d_])-\s*\r?\n?\s*(?=[^\W\d_])",
         "",
         md_content,
     )
@@ -682,8 +683,6 @@ class BasePDFTest(BaseModel):
     """Filter only on alphanumeric characters + dots and commas"""
     unidecode: bool = False
     """Convert text to ASCII using unidecode"""
-    ignore_space_and_newlines: bool = False
-    """Ignore space and newlines in the text deprecated, use ignore_space and ignore_newlines instead"""
     ignore_space: bool = False
     """Ignore space in the text"""
     ignore_newlines: bool = True
@@ -699,18 +698,17 @@ class BasePDFTest(BaseModel):
     display_diffs: bool = True
     """Whether to display diffs in the explanation"""
 
-    def normalise(self, text: str) -> str:
+    def normalise(self, text: str, to_markdown: bool = True) -> str:
+        if to_markdown:
+            text = convert_to_markdown(text)
         text = normalize_text(text)
         if self.unidecode:
             text = unidecode(text, errors="preserve")
 
         if self.alphanum:
             text = re.sub(r"[^a-zA-Z0-9\.,:;\+\(\)\'\"]", "", text).lower()
-            # text = text.replace(",", ".")
-            # text = text.replace(";", ":")
-
-        # if self.ignore_space_and_newlines:
-        #     text = re.sub(r"\s+", "", text)
+            text = text.replace(",", ".")
+            text = text.replace(";", ":")
 
         if self.ignore_space:
             text = re.sub(r"[^\S\r\n]+", "", text)
@@ -1226,7 +1224,7 @@ class TableTest(BasePDFTest):
 
         if best_match_score < 0:
             if best_cell:
-                diff_display = self.get_diff(left_heading, best_cell["text"])
+                diff_display = self.get_diff(cell, best_cell["text"])
             else:
                 diff_display = ""
             return (
@@ -1240,329 +1238,6 @@ class TableTest(BasePDFTest):
                 False,
                 f"Found cells matching '{cell}' but relationships not satisfied: {exp}",
                 1.0 - best_match_score,
-            )
-
-
-class TableTestOld(BasePDFTest):
-    """
-    Test to verify certain properties of a table are held, namely that some cells appear relative to other cells correctly
-    """
-
-    cell: str
-    up: str = ""
-    down: str = ""
-    left: str = ""
-    right: str = ""
-    type: Literal["table"] = Field(default="table")
-    top_heading: str = ""
-    left_heading: str = ""
-
-    def run(self, content: str) -> Tuple[bool, str]:
-        """
-        Run the table test on provided content.
-
-        Finds all tables (markdown and/or HTML based on content_type) and checks if any cell
-        matches the target cell and satisfies the specified relationships.
-
-        Args:
-            content: The content containing tables (markdown or HTML)
-
-        Returns:
-            A tuple (passed, explanation) where 'passed' is True if the test passes,
-            and 'explanation' provides details when the test fails.
-        """
-        cell = self.normalise(self.cell)
-        up = self.normalise(self.up)
-        down = self.normalise(self.down)
-        left = self.normalise(self.left)
-        right = self.normalise(self.right)
-        top_heading = self.normalise(self.top_heading)
-        left_heading = self.normalise(self.left_heading)
-        # Initialize variables to track tables and results
-        tables_to_check = []
-        failed_reasons = []
-
-        # Threshold for fuzzy matching derived from max_diffs
-        threshold = 1.0 - (self.max_diffs / (len(cell) if len(cell) > 0 else 1))
-        threshold = max(0.5, threshold)
-
-        # Parse tables based on content_type
-        md_tables = parse_markdown_tables(content)
-        tables_to_check.extend(md_tables)
-
-        html_tables = parse_html_tables(content)
-        tables_to_check.extend(html_tables)
-
-        # If no tables found, return failure
-        if not tables_to_check:
-            return False, "No tables found in the content"
-
-        # Check each table
-        for table_data in tables_to_check:
-            # Removed debug print statement
-            table_array = table_data.data
-            header_rows = table_data.header_rows
-            header_cols = table_data.header_cols
-
-            # Find all cells that match the target cell using fuzzy matching
-            matches = []
-            for i in range(table_array.shape[0]):
-                for j in range(table_array.shape[1]):
-                    cell_content = self.normalise(table_array[i, j])
-                    similarity = fuzz.ratio(cell, cell_content) / 100.0
-
-                    if similarity >= threshold:
-                        matches.append((i, j))
-
-            # If no matches found in this table, continue to the next table
-            if not matches:
-                continue
-
-            # Check the relationships for each matching cell
-            for row_idx, col_idx in matches:
-                all_relationships_satisfied = True
-                current_failed_reasons = []
-
-                # Check up relationship
-                if up and row_idx > 0:
-                    up_cell = self.normalise(table_array[row_idx - 1, col_idx])
-                    up_similarity = fuzz.ratio(up, up_cell) / 100.0
-                    if up_similarity < max(
-                        0.5,
-                        1.0 - (self.max_diffs / (len(up) if len(up) > 0 else 1)),
-                    ):
-                        all_relationships_satisfied = False
-                        current_failed_reasons.append(
-                            f"Cell above '{up_cell}' doesn't match expected '{up}' (similarity: {up_similarity:.2f})"
-                        )
-
-                # Check down relationship
-                if down and row_idx < table_array.shape[0] - 1:
-                    down_cell = self.normalise(table_array[row_idx + 1, col_idx])
-                    down_similarity = fuzz.ratio(down, down_cell) / 100.0
-                    if down_similarity < max(
-                        0.5,
-                        1.0 - (self.max_diffs / (len(down) if len(down) > 0 else 1)),
-                    ):
-                        all_relationships_satisfied = False
-                        current_failed_reasons.append(
-                            f"Cell below '{down_cell}' doesn't match expected '{down}' (similarity: {down_similarity:.2f})"
-                        )
-
-                # Check left relationship
-                if left and col_idx > 0:
-                    left_cell = self.normalise(table_array[row_idx, col_idx - 1])
-                    left_similarity = fuzz.ratio(left, left_cell) / 100.0
-                    if left_similarity < max(
-                        0.5,
-                        1.0 - (self.max_diffs / (len(left) if len(left) > 0 else 1)),
-                    ):
-                        all_relationships_satisfied = False
-                        current_failed_reasons.append(
-                            f"Cell to the left '{left_cell}' doesn't match expected '{left}' (similarity: {left_similarity:.2f})"
-                        )
-
-                # Check right relationship
-                if right and col_idx < table_array.shape[1] - 1:
-                    right_cell = self.normalise(table_array[row_idx, col_idx + 1])
-                    right_similarity = fuzz.ratio(right, right_cell) / 100.0
-                    if right_similarity < max(
-                        0.5,
-                        1.0 - (self.max_diffs / (len(right) if len(right) > 0 else 1)),
-                    ):
-                        all_relationships_satisfied = False
-                        current_failed_reasons.append(
-                            f"Cell to the right '{right_cell}' doesn't match expected '{right}' (similarity: {right_similarity:.2f})"
-                        )
-
-                # Check top heading relationship
-                if top_heading:
-                    # Try to find a match in the column headers
-                    top_heading_found = False
-                    best_match = ""
-                    best_similarity = 0
-
-                    # Check the col_headers dictionary first (this handles colspan properly)
-                    if col_idx in table_data.col_headers:
-                        for _, header_text in table_data.col_headers[col_idx]:
-                            header_text = self.normalise(header_text)
-                            similarity = fuzz.ratio(top_heading, header_text) / 100.0
-                            if similarity > best_similarity:
-                                best_similarity = similarity
-                                best_match = header_text
-                                if best_similarity >= max(
-                                    0.5,
-                                    1.0
-                                    - (
-                                        self.max_diffs
-                                        / (
-                                            len(top_heading)
-                                            if len(top_heading) > 0
-                                            else 1
-                                        )
-                                    ),
-                                ):
-                                    top_heading_found = True
-                                    break
-
-                    # If no match found in col_headers, fall back to checking header rows
-                    if not top_heading_found and header_rows:
-                        for i in sorted(header_rows):
-                            if i < row_idx and table_array[i, col_idx].strip():
-                                header_text = self.normalise(table_array[i, col_idx])
-                                similarity = (
-                                    fuzz.ratio(top_heading, header_text) / 100.0
-                                )
-                                if similarity > best_similarity:
-                                    best_similarity = similarity
-                                    best_match = header_text
-                                    if best_similarity >= max(
-                                        0.5,
-                                        1.0
-                                        - (
-                                            self.max_diffs
-                                            / (
-                                                len(top_heading)
-                                                if len(top_heading) > 0
-                                                else 1
-                                            )
-                                        ),
-                                    ):
-                                        top_heading_found = True
-                                        break
-
-                    # If still no match, use any non-empty cell above as a last resort
-                    if not top_heading_found and not best_match and row_idx > 0:
-                        for i in range(row_idx):
-                            if table_array[i, col_idx].strip():
-                                header_text = self.normalise(table_array[i, col_idx])
-                                similarity = (
-                                    fuzz.ratio(top_heading, header_text) / 100.0
-                                )
-                                if similarity > best_similarity:
-                                    best_similarity = similarity
-                                    best_match = header_text
-
-                    if not best_match:
-                        all_relationships_satisfied = False
-                        current_failed_reasons.append(
-                            f"No top heading found for cell at ({row_idx}, {col_idx})"
-                        )
-                    elif best_similarity < max(
-                        0.5,
-                        1.0
-                        - (
-                            self.max_diffs
-                            / (len(top_heading) if len(top_heading) > 0 else 1)
-                        ),
-                    ):
-                        all_relationships_satisfied = False
-                        current_failed_reasons.append(
-                            f"Top heading '{best_match}' doesn't match expected '{top_heading}' (similarity: {best_similarity:.2f})"
-                        )
-
-                # Check left heading relationship
-                if left_heading:
-                    # Try to find a match in the row headers
-                    left_heading_found = False
-                    best_match = ""
-                    best_similarity = 0
-
-                    # Check the row_headers dictionary first (this handles rowspan properly)
-                    if row_idx in table_data.row_headers:
-                        for _, header_text in table_data.row_headers[row_idx]:
-                            header_text = self.normalise(header_text)
-                            similarity = fuzz.ratio(left_heading, header_text) / 100.0
-                            if similarity > best_similarity:
-                                best_similarity = similarity
-                                best_match = header_text
-                                if best_similarity >= max(
-                                    0.5,
-                                    1.0
-                                    - (
-                                        self.max_diffs
-                                        / (
-                                            len(left_heading)
-                                            if len(left_heading) > 0
-                                            else 1
-                                        )
-                                    ),
-                                ):
-                                    left_heading_found = True
-                                    break
-
-                    # If no match found in row_headers, fall back to checking header columns
-                    if not left_heading_found and header_cols:
-                        for j in sorted(header_cols):
-                            if j < col_idx and table_array[row_idx, j].strip():
-                                header_text = self.normalise(table_array[row_idx, j])
-                                similarity = (
-                                    fuzz.ratio(left_heading, header_text) / 100.0
-                                )
-                                if similarity > best_similarity:
-                                    best_similarity = similarity
-                                    best_match = header_text
-                                    if best_similarity >= max(
-                                        0.5,
-                                        1.0
-                                        - (
-                                            self.max_diffs
-                                            / (
-                                                len(left_heading)
-                                                if len(left_heading) > 0
-                                                else 1
-                                            )
-                                        ),
-                                    ):
-                                        left_heading_found = True
-                                        break
-
-                    # If still no match, use any non-empty cell to the left as a last resort
-                    if not left_heading_found and not best_match and col_idx > 0:
-                        for j in range(col_idx):
-                            if table_array[row_idx, j].strip():
-                                header_text = self.normalise(table_array[row_idx, j])
-                                similarity = (
-                                    fuzz.ratio(left_heading, header_text) / 100.0
-                                )
-                                if similarity > best_similarity:
-                                    best_similarity = similarity
-                                    best_match = header_text
-
-                    if not best_match:
-                        all_relationships_satisfied = False
-                        current_failed_reasons.append(
-                            f"No left heading found for cell at ({row_idx}, {col_idx})"
-                        )
-                    elif best_similarity < max(
-                        0.5,
-                        1.0
-                        - (
-                            self.max_diffs
-                            / (len(left_heading) if len(left_heading) > 0 else 1)
-                        ),
-                    ):
-                        all_relationships_satisfied = False
-                        current_failed_reasons.append(
-                            f"Left heading '{best_match}' doesn't match expected '{left_heading}' (similarity: {best_similarity:.2f})"
-                        )
-
-                # If all relationships are satisfied for this cell, the test passes
-                if all_relationships_satisfied:
-                    return True, ""
-                else:
-                    failed_reasons.extend(current_failed_reasons)
-
-        # If we've gone through all tables and all matching cells and none satisfied all relationships
-        if not failed_reasons:
-            return (
-                False,
-                f"No cell matching '{cell}' found in any table with threshold {threshold}",
-            )
-        else:
-            return (
-                False,
-                f"Found cells matching '{cell}' but relationships were not satisfied: {'; '.join(failed_reasons)}",
             )
 
 
