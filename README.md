@@ -115,7 +115,7 @@ Per category results:
 
 ## Credits
 
-This work was financed by La Poste and led by members of Probayes and OpenValue, two subsidiaries (filiales) of La Poste.
+This work was realised by members of [Probayes](https://www.probayes.com/) and [OpenValue](https://openvalue.co/), two subsidiaries of La Poste.
 
 The benchmark design and implementation are inspired by and adapted from the [AllenAI OLMo OCR benchmark](https://github.com/allenai/olmocr/tree/main/olmocr) / olmocr-bench. Our test framework, normalization logic, and a significant portion of the evaluation code draw heavily from their excellent work on document parsing evaluation.
 
