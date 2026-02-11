@@ -42,7 +42,6 @@ def main(
             model=model,
             uri=uri,
             gpus=str(gpu),
-            with_vllm_server=False,
             concurrency=concurrency,
             port=port,
         ) as batch_parser:

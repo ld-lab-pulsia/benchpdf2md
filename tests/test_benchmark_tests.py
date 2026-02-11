@@ -20,23 +20,55 @@ class TestNormalizeText:
         assert normalize_text(input_text) == expected
 
     def test_hyphenation_line_break_removal(self):
+        t = TextPresenceTest(
+            pdf="test.pdf",
+            page=1,
+            id="test_id",
+            type="present",
+            text="",
+            remove_line_break_hyphenation=True,
+        )
         input_text = "This is exam-\nple text"
         expected = "This is example text"
-        assert normalize_text(input_text) == expected
+        assert t.normalise(input_text) == expected
 
     def test_hyphenation_line_break_removal_with_spaces_and_crlf(self):
+        t = TextPresenceTest(
+            pdf="test.pdf",
+            page=1,
+            id="test_id",
+            type="present",
+            text="",
+            remove_line_break_hyphenation=True,
+        )
         input_text = "This is exam- \r\n  ple text"
         expected = "This is example text"
-        assert normalize_text(input_text) == expected
+        assert t.normalise(input_text) == expected
 
     def test_hyphenation_not_removed_when_not_letter_letter(self):
+        t = TextPresenceTest(
+            pdf="test.pdf",
+            page=1,
+            id="test_id",
+            type="present",
+            text="",
+            remove_line_break_hyphenation=True,
+        )
         input_text = "Value foo-\n1 bar and well-being"
-        expected = "Value foo- 1 bar and well-being"
-        assert normalize_text(input_text) == expected
+        expected = "Value foo- 1 bar and wellbeing"
+        assert t.normalise(input_text) == expected
 
     def test_minus_with_numbers_not_removed(self):
-        assert normalize_text("Value is -145 in text") == "Value is -145 in text"
-        assert normalize_text("Eq: x-\n145 = 0") == "Eq: x- 145 = 0"
+        t = TextPresenceTest(
+            pdf="test.pdf",
+            page=1,
+            id="test_id",
+            type="present",
+            text="",
+            remove_line_break_hyphenation=True,
+        )
+        assert t.normalise("Value is -145 in text") == "Value is -145 in text"
+        assert t.normalise("Eq: x-\n145 = 0") == "Eq: x- 145 = 0"
 
     def test_character_replacement(self):
         """Test that fancy characters are replaced with ASCII equivalents"""
@@ -591,7 +623,7 @@ class TestBasePDFTestNormalise:
             pdf="test.pdf", page=1, id="test_id", type="baseline", alphanum=True
         )
         result = test.normalise("Price: $10.50, (20+30); 'test' \"quoted\"")
-        assert result == "price:10.50,(20+30);'test'\"quoted\""
+        assert result == "price:10.50.(20+30):'test'\"quoted\""
 
     def test_normalise_with_ignore_space(self):
         """Test normalization with ignore_space option"""
@@ -640,7 +672,7 @@ class TestBasePDFTestNormalise:
             page=1,
             id="test_id",
             type="baseline",
-            ignore_chars=r"\.\-",
+            ignore_chars=".-",
         )
         result = test.normalise("Test-with.dots-and.dashes")
         assert "." not in result

@@ -48,7 +48,7 @@ def main(
             model=model,
             uri=uri,
             gpus=str(gpu),
-            with_vllm_server=with_vllm_server,
+            provider="registry" if with_vllm_server else "hf",
             concurrency=concurrency,
             port=port,
         ) as batch_parser:

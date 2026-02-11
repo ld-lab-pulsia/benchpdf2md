@@ -38,7 +38,10 @@ def test_presence_present_partial_match():
     # partial_ratio looks for alignment.
     # If content is shorter, it might not find full match.
 
-    expected_ratio = fuzz.partial_ratio("Hello World", "Hello Worl") / 100.0
+    expected_ratio = (
+        fuzz.partial_ratio(t.normalise("Hello World"), t.normalise("Hello Worl"))
+        / 100.0
+    )
 
     assert score == pytest.approx(1.0 - expected_ratio)
 

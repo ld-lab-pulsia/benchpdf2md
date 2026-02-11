@@ -209,13 +209,6 @@ def normalize_text(md_content: str) -> str:
     # Normalize <br> and <br/> to newlines
     md_content = re.sub(r"<br/?>", " ", md_content)
 
-    # Remove word hyphenation at line breaks: "exam-\nple" -> "example" (also handles optional spaces)
-    md_content = re.sub(
-        r"(?<=[^\W\d_])-\s*\r?\n?\s*(?=[^\W\d_])",
-        "",
-        md_content,
-    )
-
     # Normalize whitespace in the md_content
     md_content = re.sub(r"\s+", " ", md_content)
 
@@ -697,10 +690,18 @@ class BasePDFTest(BaseModel):
     """subcategory of the test to identify what the test is supposed to measure"""
     display_diffs: bool = True
     """Whether to display diffs in the explanation"""
+    remove_line_break_hyphenation: bool = True
+    """Whether to remove line break hyphenation in the text"""
 
     def normalise(self, text: str, to_markdown: bool = True) -> str:
         if to_markdown:
-            text = convert_to_markdown(text)
+            text = convert_to_markdown(
+                text,
+                escape_asterisks=False,
+                escape_underscores=False,
+                escape_misc=False,
+            )
+
         text = normalize_text(text)
         if self.unidecode:
             text = unidecode(text, errors="preserve")
@@ -716,13 +717,21 @@ class BasePDFTest(BaseModel):
             text = re.sub(r"\n+", "", text)
 
         if self.ignore_chars:
-            text = re.sub(f"[{self.ignore_chars}]", "", text)
+            for char in self.ignore_chars:
+                text = text.replace(char, "")
 
         if self.ignore_str:
             for _str in self.ignore_str:
                 text = text.replace(_str, "")
+        # Remove word hyphenation at line breaks: "exam-\nple" -> "example" (also handles optional spaces)
+        if self.remove_line_break_hyphenation:
+            text = re.sub(
+                r"(?<=[^\W\d_])-\s*\r?\n?\s*(?=[^\W\d_])",
+                "",
+                text,
+            )
 
-        return text
+        return text.strip()
 
     def get_diff(self, reference: str, candidate: str) -> str:
         if self.display_diffs:

@@ -74,7 +74,6 @@ def process_and_run_benchmark(
     filter_category: str | list[str] | None = None,
     dpi: int | None = None,
     port: int | None = None,
-    with_vllm_server: bool = False,
     batch_parser: ConverterWithServer | None = None,
     completion_kwargs: dict | None = None,
     model_folder: str | None = None,
@@ -116,7 +115,6 @@ def process_and_run_benchmark(
                     model=model,
                     uri=uri,
                     gpus=str(gpu),
-                    with_vllm_server=with_vllm_server,
                     concurrency=concurrency,
                     port=port,
                 )
