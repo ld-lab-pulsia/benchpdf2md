@@ -39,7 +39,7 @@ OUT_FOLDER = Path(
 
 
 def process_and_run_benchmark(
-    model="gemini-2.5-flash-lite",
+    model="gemini-3-pro-preview",
     uri: str | None = None,
     retry: str | None = None,
     concurrency: int = 1,
@@ -51,6 +51,7 @@ def process_and_run_benchmark(
     retrylast: bool = False,
     dry_run: bool = True,
     filter_type: str | list[str] | None = None,
+    do_not_load_math_tests=True,
     dpi: int | None = None,
     port: int | None = None,
 ):
@@ -155,74 +156,97 @@ def process_and_run_benchmark(
             save_folder = Path(retry)
             total_time = None
 
-        tests_files = list(Path(in_folder).rglob("**/*.jsonl"))
-        if filter_type is not None:
-            tests_files = [tf for tf in tests_files if filter_type in tf.name]
-
-        df = run_olmocr_benchmark(tests_files, out_folder=save_folder / "results")
-
-        logger.info(
-            f"Number of pages: {df['pdf_path'].unique().shape[0]}, Number of tests: {len(df)}"
+        run_and_save_olmocr_benchmark(
+            in_folder=in_folder,
+            save_folder=save_folder,
+            do_not_load_math_tests=do_not_load_math_tests,
+            filter_type=filter_type,
+            debug=debug,
+            total_time=total_time,
+            files=files,
         )
-        if "type" in df.columns:
-            by_type_df = bootstrap_and_format_results(df, "type", "result")
-            logger.info(f"By type:\n{by_type_df}")
-
-        import pdb
-
-        pdb.set_trace()
-
-        if "tests_name" in df.columns:
-            by_tests_name_df = bootstrap_and_format_results(df, "tests_name", "result")
-            logger.info(f"By tests_name:\n{by_tests_name_df}")
-
-        logger.info("average result:")
-        avg = df.loc[df.type != "baseline"]["result"].mean()
-        logger.info(avg)
-
-        if not debug:
-            save_folder_test_results = (
-                save_folder
-                / "test_results"
-                / datetime.datetime.now().strftime("%Y-%m-%dT%Hh%Mm%Ss")
-            )
-            save_folder_test_results.mkdir(parents=True, exist_ok=True)
-            df.to_parquet(save_folder_test_results / "test_results.parquet")
-            by_type_df.to_excel(save_folder_test_results / "by_type.xlsx")
-
-            with open(save_folder_test_results / "metrics.json", "w") as f:
-                json.dump(
-                    {
-                        "total_time": total_time,
-                        "num_pages": len(files),
-                        "num_tests": len(df),
-                        "avg_result": avg,
-                        "avg_doc_latency": df["doc_latency"].mean(),
-                        "avg_page_latency": df["page_latency"].mean(),
-                        "avg_time_per_page": total_time / len(files)
-                        if total_time is not None
-                        else None,
-                        "dpi": dpi,
-                        "concurrency": concurrency,
-                        "model": model,
-                    },
-                    f,
-                )
 
     except Exception:
         raise
+
+
+def run_and_save_olmocr_benchmark(
+    in_folder,
+    save_folder,
+    do_not_load_math_tests=False,
+    filter_type=None,
+    debug=False,
+    total_time=None,
+):
+    tests_files = list(Path(in_folder).rglob("**/*.jsonl"))
+    if filter_type is not None:
+        tests_files = [tf for tf in tests_files if filter_type in tf.name]
+
+    df = run_olmocr_benchmark(
+        tests_files,
+        out_folder=save_folder / "results",
+        do_not_load_math_tests=do_not_load_math_tests,
+    )
+
+    logger.info(
+        f"Number of pages: {df['pdf_path'].unique().shape[0]}, Number of tests: {len(df)}"
+    )
+    if "type" in df.columns:
+        by_type_df = bootstrap_and_format_results(df, "type", "result")
+        logger.info(f"By type:\n{by_type_df}")
+
+    if "tests_name" in df.columns:
+        by_tests_name_df = bootstrap_and_format_results(df, "tests_name", "result")
+        logger.info(f"By tests_name:\n{by_tests_name_df}")
+
+    logger.info("average result:")
+    avg = df.loc[df.type != "baseline"]["result"].mean()
+    logger.info(avg)
+    num_missing_documents = df.groupby("pdf")["missing"].any().sum()
+    logger.info(f"Number of missing documents: {num_missing_documents.sum()}")
+    if not debug:
+        save_folder_test_results = (
+            save_folder
+            / "test_results"
+            / datetime.datetime.now().strftime("%Y-%m-%dT%Hh%Mm%Ss")
+        )
+        save_folder_test_results.mkdir(parents=True, exist_ok=True)
+        df.to_parquet(save_folder_test_results / "test_results.parquet")
+        by_type_df.to_excel(save_folder_test_results / "by_type.xlsx")
+
+        with open(save_folder_test_results / "metrics.json", "w") as f:
+            json.dump(
+                {
+                    "total_time": total_time,
+                    "num_pages": len(df.pdf_path.unique()),
+                    "num_tests": len(df),
+                    "avg_result": avg,
+                    "avg_doc_latency": df["doc_latency"].mean(),
+                    "avg_page_latency": df["page_latency"].mean(),
+                    "avg_time_per_page": total_time / len(df.pdf_path.unique())
+                    if total_time is not None
+                    else None,
+                    "num_missing_documents": int(num_missing_documents),
+                },
+                f,
+            )
 
 
 def run_olmocr_benchmark(
     tests_files: list[Path],
     out_folder: Path,
     num_workers: int = 64,
+    do_not_load_math_tests: bool = False,
 ):
     from benchpdf2md.olmocrbench.tests import load_tests
 
     files = list(out_folder.rglob("*.zip"))
     map_files = {path.stem: path for path in files}
-    tests = [test for tf in tests_files for test in load_tests(tf)]
+    tests = [
+        test
+        for tf in tests_files
+        for test in load_tests(tf, do_not_load_math_tests=do_not_load_math_tests)
+    ]
 
     def worker(test):
         key = Path(test.pdf).stem
@@ -233,6 +257,7 @@ def run_olmocr_benchmark(
         if key not in map_files:
             logger.warning(f"No zip document found for {test.pdf}")
             _dict["result"] = False
+            _dict["missing"] = True
             _dict["explanation"] = f"No zip document found for {test.pdf}"
 
         else:
@@ -250,6 +275,7 @@ def run_olmocr_benchmark(
             _dict["doc_path"] = str(file_path)
             _dict["doc_latency"] = doc.latency
             _dict["page_latency"] = doc.pages[0].latency
+            _dict["missing"] = False
 
         return _dict
 

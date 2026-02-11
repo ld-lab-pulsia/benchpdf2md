@@ -20,46 +20,14 @@ from benchpdf2md.create_dataset import create_dataset
 from benchpdf2md.utils import bootstrap_and_format_results
 
 
-def process_and_run_benchmark(
-    model: str | None = None,
-    uri: str | None = None,
-    retry: str | None = None,
-    concurrency: int = 1,
-    debug: bool = False,
-    gpu: int = 2,
-    regenerate: bool = False,
-    in_folder: Path | str | None = None,
-    save_folder: Path | str | None = None,
-    retrylast: bool = False,
-    dry_run: bool = True,
+def get_ds(
+    in_folder: Path | str,
     filter_type: str | list[str] | None = None,
     filter_category: str | list[str] | None = None,
-    dpi: int | None = None,
-    port: int | None = None,
-    with_vllm_server: bool = False,
-    batch_parser: ConverterWithServer | None = None,
-    completion_kwargs: dict | None = None,
-    model_folder: str | None = None,
-):
-    if in_folder is None:
-        in_folder = os.getenv("IN_FOLDER_FR_BENCHMARK", "pulseia/fr-bench-pdf2md")
-    if save_folder is None:
-        save_folder = os.getenv("OUT_FOLDER_FR_BENCHMARK", ".")
-
-    in_folder = Path(in_folder)
-    save_folder = Path(save_folder)
-
-    if uri is not None:
-        model = get_model_from_uri(uri)
-
-    if model is None:
-        model = "gemini-2.5-flash-lite"
-
-    save_folder = Path(save_folder)
-
-    if str(in_folder) == "pulseia/fr-bench-pdf2md":
+) -> pd.DataFrame:
+    if in_folder == "pulseia/fr-bench-pdf2md":
         local_folder_path = snapshot_download(
-            repo_id=str(in_folder),
+            repo_id=in_folder,
             repo_type="dataset",
         )
         in_folder = local_folder_path
@@ -79,6 +47,51 @@ def process_and_run_benchmark(
         if isinstance(filter_category, str):
             filter_category = [filter_category]
         ds = ds[ds.category.isin(filter_category)]
+    return ds
+
+
+def get_previous_run(retry):
+    previous_runs = sorted(os.listdir(retry))
+    if len(previous_runs) > 0:
+        return retry / previous_runs[-1]
+    else:
+        raise ValueError("No previous runs found, do not use the retrylast flag")
+
+
+def process_and_run_benchmark(
+    model: str | None = None,
+    uri: str | None = None,
+    retry: str | None = None,
+    concurrency: int = 1,
+    debug: bool = False,
+    gpu: int = 2,
+    regenerate: bool = False,
+    in_folder: Path | str | None = None,
+    save_folder: Path | str | None = None,
+    retrylast: bool = False,
+    dry_run: bool = True,
+    filter_type: str | list[str] | None = None,
+    filter_category: str | list[str] | None = None,
+    dpi: int | None = None,
+    port: int | None = None,
+    batch_parser: ConverterWithServer | None = None,
+    completion_kwargs: dict | None = None,
+    model_folder: str | None = None,
+):
+    if in_folder is None:
+        in_folder = os.getenv("IN_FOLDER_FR_BENCHMARK", "pulseia/fr-bench-pdf2md")
+    if save_folder is None:
+        save_folder = os.getenv("OUT_FOLDER_FR_BENCHMARK", ".")
+
+    in_folder = Path(in_folder)
+    save_folder = Path(save_folder)
+
+    ds = get_ds(in_folder, filter_type=filter_type, filter_category=filter_category)
+    if uri is not None:
+        model = get_model_from_uri(uri)
+
+    if model is None:
+        model = "gemini-2.5-flash-lite"
 
     if model_folder is None:
         model_folder = (
@@ -89,13 +102,8 @@ def process_and_run_benchmark(
     try:
         if retrylast:
             retry = save_folder / model_folder
-            previous_runs = sorted(os.listdir(retry))
-            if len(previous_runs) > 0:
-                retry = retry / previous_runs[-1]
-            else:
-                raise ValueError(
-                    "No previous runs found, do not use the retrylast flag"
-                )
+            retry = get_previous_run(retry)
+
         files = list(sorted(set(ds["pdf_path"])))
         if retry is None or regenerate:
             save_folder = Path(save_folder) / model_folder
@@ -107,7 +115,6 @@ def process_and_run_benchmark(
                     model=model,
                     uri=uri,
                     gpus=str(gpu),
-                    with_vllm_server=with_vllm_server,
                     concurrency=concurrency,
                     port=port,
                 )
@@ -147,63 +154,19 @@ def process_and_run_benchmark(
             save_folder = Path(retry)
             total_time = None
 
-        df = run_pb_benchmark(ds, out_folder=save_folder / "results")
-
-        logger.info(
-            f"Number of pages: {ds['pdf_path'].unique().shape[0]}, Number of tests: {len(ds)}"
-        )
-        if not debug:
-            save_folder_test_results = (
-                save_folder
-                / "test_results"
-                / datetime.datetime.now().strftime("%Y-%m-%dT%Hh%Mm%Ss")
-            )
-            save_folder_test_results.mkdir(parents=True, exist_ok=True)
-        for col in ["type", "category"]:
-            if col in df.columns:
-                by_col_df = bootstrap_and_format_results(df, col, "result")
-                logger.info(f"By {col}:\n{by_col_df}")
-            if not debug:
-                by_col_df.to_excel(save_folder_test_results / f"by_{col}.xlsx")
-
-        logger.info("average result:")
-        avg = df.loc[df.type != "baseline"]["result"].mean()
-        logger.info(avg)
-
-        if not debug:
-            save_folder_test_results.mkdir(parents=True, exist_ok=True)
-            df.to_parquet(save_folder_test_results / "test_results.parquet")
-
-            with open(save_folder_test_results / "metrics.json", "w") as f:
-                metrics = {
-                    "total_time": total_time,
-                    "num_pages": len(files),
-                    "num_doc_processed": int(
-                        df.drop_duplicates(subset=["pdf_path", "document_processed"])[
-                            "document_processed"
-                        ].sum()
-                    ),
-                    "num_tests": len(df),
-                    "avg_result": avg,
-                    "avg_doc_latency": float(df["doc_latency"].mean())
-                    if "doc_latency" in df.columns
-                    else None,
-                    "avg_page_latency": float(df["page_latency"].mean())
-                    if "page_latency" in df.columns
-                    else None,
-                    "avg_time_per_page": total_time / len(files)
-                    if total_time is not None
-                    else None,
-                    "dpi": dpi,
-                    "concurrency": concurrency,
-                    "model": model,
-                }
-                for k, v in df.groupby("category")["result"].mean().items():
-                    metrics[f"{k}"] = v
-                json.dump(metrics, f)
-
     except Exception:
         raise
+
+    run_and_save_benchmark(
+        ds=ds,
+        inference_folder=save_folder,
+        save_folder=save_folder,
+        debug=debug,
+        total_time=total_time,
+        model=model,
+        dpi=dpi,
+        concurrency=concurrency,
+    )
 
 
 def run_pb_benchmark(
@@ -285,6 +248,77 @@ def run_pb_benchmark(
     df = pd.DataFrame([r for r in results for r in r])
 
     return df
+
+
+def run_and_save_benchmark(
+    ds: pd.DataFrame,
+    inference_folder: Path,
+    save_folder: Path,
+    debug: bool = False,
+    total_time: float | None = None,
+    model: str | None = None,
+    dpi: int | None = None,
+    concurrency: int | None = None,
+):
+    try:
+        df = run_pb_benchmark(ds, out_folder=inference_folder / "results")
+
+        logger.info(
+            f"Number of pages: {ds['pdf_path'].unique().shape[0]}, Number of tests: {len(ds)}"
+        )
+        if not debug:
+            save_folder_test_results = (
+                save_folder
+                / "test_results"
+                / datetime.datetime.now().strftime("%Y-%m-%dT%Hh%Mm%Ss")
+            )
+            save_folder_test_results.mkdir(parents=True, exist_ok=True)
+        for col in ["type", "category"]:
+            if col in df.columns:
+                by_col_df = bootstrap_and_format_results(df, col, "result")
+                logger.info(f"By {col}:\n{by_col_df}")
+            if not debug:
+                by_col_df.to_excel(save_folder_test_results / f"by_{col}.xlsx")
+
+        logger.info("average result:")
+        avg = df.loc[df.type != "baseline"]["result"].mean()
+        logger.info(avg)
+
+        if not debug:
+            save_folder_test_results.mkdir(parents=True, exist_ok=True)
+            df.to_parquet(save_folder_test_results / "test_results.parquet")
+
+            with open(save_folder_test_results / "metrics.json", "w") as f:
+                num_pages = len(df.pdf_path.unique())
+                metrics = {
+                    "total_time": total_time,
+                    "num_pages": num_pages,
+                    "num_doc_processed": int(
+                        df.drop_duplicates(subset=["pdf_path", "document_processed"])[
+                            "document_processed"
+                        ].sum()
+                    ),
+                    "num_tests": len(df),
+                    "avg_result": avg,
+                    "avg_doc_latency": float(df["doc_latency"].mean())
+                    if "doc_latency" in df.columns
+                    else None,
+                    "avg_page_latency": float(df["page_latency"].mean())
+                    if "page_latency" in df.columns
+                    else None,
+                    "avg_time_per_page": total_time / num_pages
+                    if total_time is not None
+                    else None,
+                    "dpi": dpi,
+                    "concurrency": concurrency,
+                    "model": model,
+                }
+                for k, v in df.groupby("category")["result"].mean().items():
+                    metrics[f"{k}"] = v
+                json.dump(metrics, f)
+
+    except Exception:
+        raise
 
 
 def main():

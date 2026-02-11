@@ -1213,7 +1213,9 @@ class MathTest(BasePDFTest):
         return False, f"No match found for {self.math} anywhere in content"
 
 
-def load_single_test(data: Union[str, Dict]) -> BasePDFTest:
+def load_single_test(
+    data: Union[str, Dict], do_not_load_math_test=False
+) -> BasePDFTest:
     """
     Load a single test from a JSON line string or JSON object.
 
@@ -1243,6 +1245,8 @@ def load_single_test(data: Union[str, Dict]) -> BasePDFTest:
     elif test_type == TestType.TABLE.value:
         test = TableTest(**data)
     elif test_type == TestType.MATH.value:
+        if do_not_load_math_test:
+            return None
         test = MathTest(**data)
     elif test_type == TestType.BASELINE.value:
         test = BaselineTest(**data)
@@ -1252,7 +1256,7 @@ def load_single_test(data: Union[str, Dict]) -> BasePDFTest:
     return test
 
 
-def load_tests(jsonl_file: str) -> List[BasePDFTest]:
+def load_tests(jsonl_file: str, do_not_load_math_tests=False) -> List[BasePDFTest]:
     """
     Load tests from a JSONL file using parallel processing with a ThreadPoolExecutor.
 
@@ -1276,7 +1280,7 @@ def load_tests(jsonl_file: str) -> List[BasePDFTest]:
             return None
 
         try:
-            test = load_single_test(line)
+            test = load_single_test(line, do_not_load_math_test=do_not_load_math_tests)
             return (line_number, test)
         except json.JSONDecodeError as e:
             print(f"Error parsing JSON on line {line_number}: {e}")
@@ -1307,7 +1311,8 @@ def load_tests(jsonl_file: str) -> List[BasePDFTest]:
             result = future.result()
             if result is not None:
                 _, test = result
-                tests.append(test)
+                if test is not None:
+                    tests.append(test)
 
     # Check for duplicate test IDs after parallel processing.
     unique_ids = set()
