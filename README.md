@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[\[📜 arXiv coming soon\]] | [[Dataset (🤗Hugging Face)]](https://huggingface.co/datasets/pulsia/fr-bench-pdf2md) | [[pypi]](https://pypi.org/project/vlmparse/) | [[vlmparse]](https://github.com/ld-lab-pulsia/vlmparse) | [[Benchmark]](https://github.com/ld-lab-pulsia/benchpdf2md) | [[Leaderboard]](https://huggingface.co/spaces/pulsia/fr-bench-pdf2md)
+[[📜 arXiv]](https://arxiv.org/abs/2602.11960) | [[Dataset (🤗Hugging Face)]](https://huggingface.co/datasets/pulsia/fr-bench-pdf2md) | [[pypi]](https://pypi.org/project/vlmparse/) | [[vlmparse]](https://github.com/ld-lab-pulsia/vlmparse) | [[Benchmark]](https://github.com/ld-lab-pulsia/benchpdf2md) | [[Leaderboard]](https://huggingface.co/spaces/pulsia/fr-bench-pdf2md)
 
 </div>
 
@@ -93,24 +93,26 @@ Among the noticeable results:
 - chandra is rather slow among small vlms but has the best results overall.
 
 Per category results:
-| hf_model                         |   baseline |   forms |   graphics |   handwritten |   long_table |   multicolumn |   tiny_text | Time per page [s]   |   avg |
-|:---------------------------------|-----------:|--------:|-----------:|--------------:|-------------:|--------------:|------------:|:--------------------|------:|
-| gemini-3-pro-preview             |      0.965 |   0.704 |      0.765 |         0.442 |        0.8   |         0.861 |       0.819 |                     | 0.762 |
-| gemini-3-flash-preview           |      0.964 |   0.68  |      0.725 |         0.424 |        0.825 |         0.855 |       0.802 |                     | 0.739 |
-| datalab-to/chandra               |      0.994 |   0.33  |      0.705 |         0.2   |        0.712 |         0.758 |       0.691 |                     | 0.624 |
-| gpt-5.2                          |      0.998 |   0.478 |      0.802 |         0.145 |        0.727 |         0.727 |       0.528 |                     | 0.593 |
-| gpt-5-mini                       |      1     |   0.416 |      0.805 |         0.158 |        0.657 |         0.745 |       0.502 |                     | 0.565 |
-| rednote-hilab/dots.ocr           |      0.988 |   0.351 |      0.269 |         0.061 |        0.625 |         0.758 |       0.76  | 2.432               | 0.54  |
-| lightonai/LightOnOCR-2-1B        |      0.99  |   0.357 |      0.326 |         0.085 |        0.631 |         0.788 |       0.665 | 1.207               | 0.533 |
-| allenai/olmOCR-2-7B-1025-FP8     |      0.999 |   0.392 |      0.357 |         0.097 |        0.614 |         0.764 |       0.43  | 1.107               | 0.456 |
-| mistral-ocr-latest               |      0.993 |   0.385 |      0.286 |         0.133 |        0.441 |         0.715 |       0.592 |                     | 0.452 |
-| lightonai/LightOnOCR-1B-1025     |      0.996 |   0.216 |      0.297 |         0.012 |        0.402 |         0.642 |       0.596 | 1.085               | 0.415 |
-| tencent/HunyuanOCR               |      0.978 |   0.251 |      0.278 |         0.03  |        0.37  |         0.679 |       0.668 | 4.473               | 0.413 |
-| gemini-2.5-flash-lite            |      0.97  |   0.388 |      0.411 |         0.109 |        0.207 |         0.57  |       0.581 |                     | 0.392 |
-| deepseek-ai/DeepSeek-OCR         |      1     |   0.12  |      0.368 |         0.012 |        0.379 |         0.618 |       0.502 | 0.893               | 0.373 |
-| PaddlePaddle/PaddleOCR-VL        |      0.881 |   0.103 |      0.292 |         0.006 |        0     |         0.43  |       0.605 | 1.318               | 0.286 |
-| opendatalab/MinerU2.5-2509-1.2B  |      0.795 |   0.103 |      0.246 |         0     |        0.091 |         0.164 |       0.403 | 0.898               | 0.217 |
-| ibm-granite/granite-docling-258M |      0.877 |   0.031 |      0.181 |         0     |        0.067 |         0.315 |       0.18  | 1.199               | 0.126 |
+| hf_model                         |   baseline |   forms |   graphics |   handwritten |   long_table |   multicolumn |   tiny_text | Time per page [s]   |   All categories |
+|:---------------------------------|-----------:|--------:|-----------:|--------------:|-------------:|--------------:|------------:|:--------------------|-----------------:|
+| gemini-3-pro-preview             |      0.965 |   0.725 |      0.773 |         0.6   |        0.813 |         0.867 |       0.831 |                     |            0.786 |
+| gemini-3-flash-preview           |      0.964 |   0.684 |      0.734 |         0.582 |        0.828 |         0.867 |       0.804 |                     |            0.755 |
+| datalab-to/chandra               |      0.996 |   0.375 |      0.748 |         0.212 |        0.722 |         0.794 |       0.765 | 4.290               |            0.664 |
+| gpt-5.2                          |      0.998 |   0.481 |      0.802 |         0.206 |        0.732 |         0.739 |       0.535 |                     |            0.602 |
+| gpt-5-mini                       |      1     |   0.416 |      0.816 |         0.182 |        0.66  |         0.77  |       0.506 |                     |            0.574 |
+| rednote-hilab/dots.ocr           |      0.988 |   0.351 |      0.269 |         0.079 |        0.628 |         0.782 |       0.765 | 2.432               |            0.547 |
+| lightonai/LightOnOCR-2-1B        |      0.99  |   0.357 |      0.326 |         0.127 |        0.64  |         0.806 |       0.671 | 1.207               |            0.542 |
+| allenai/olmOCR-2-7B-1025-FP8     |      0.999 |   0.392 |      0.357 |         0.127 |        0.614 |         0.764 |       0.438 | 1.107               |            0.461 |
+| mistral-ocr-latest               |      0.993 |   0.388 |      0.286 |         0.17  |        0.444 |         0.733 |       0.6   |                     |            0.459 |
+| tencent/HunyuanOCR               |      0.978 |   0.251 |      0.278 |         0.036 |        0.372 |         0.727 |       0.671 | 4.467               |            0.419 |
+| lightonai/LightOnOCR-1B-1025     |      0.996 |   0.216 |      0.297 |         0.012 |        0.406 |         0.673 |       0.602 | 1.085               |            0.418 |
+| gemini-2.5-flash-lite            |      0.97  |   0.388 |      0.422 |         0.127 |        0.205 |         0.588 |       0.589 |                     |            0.397 |
+| PaddleOCR-VL-1.5                 |      0.961 |   0.206 |      0.278 |         0.012 |        0.125 |         0.673 |       0.714 | 4.056               |            0.381 |
+| deepseek-ai/DeepSeek-OCR         |      1     |   0.124 |      0.368 |         0.012 |        0.382 |         0.63  |       0.506 | 0.893               |            0.377 |
+| deepseek-ai/DeepSeek-OCR-2       |      0.991 |   0.096 |      0.278 |         0     |        0.281 |         0.382 |       0.284 | 1.470               |            0.242 |
+| opendatalab/MinerU2.5-2509-1.2B  |      0.795 |   0.1   |      0.246 |         0     |        0.093 |         0.236 |       0.405 | 0.898               |            0.222 |
+| ibm-granite/granite-docling-258M |      0.877 |   0.031 |      0.187 |         0.006 |        0.067 |         0.333 |       0.18  | 1.197               |            0.128 |
+| docling                          |      0.999 |   0.031 |      0.119 |         0     |        0.195 |         0.055 |       0.138 | 3.359               |            0.119 |
 
 
 ## Credits
